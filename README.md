@@ -107,3 +107,17 @@ Abonné sans `-q 1` : la commande arrive en `q0` et l'abonné n'envoie plus de `
 
 12. **Quand une mesure de température peut-elle rester en QoS 0 ?**
     Quand les mesures sont fréquentes et qu'en perdre une est sans conséquence, parce que la suivante arrive peu après. Par exemple une mesure toutes les 5 secondes pour un simple affichage.
+
+## Étape 4 : le contrat de SensorHub
+
+Le contrat complet (topics, QoS, retenu, payloads, justifications) est dans [docs/mqtt-contract.md](docs/mqtt-contract.md).
+
+Vérification sur les topics du contrat :
+
+Statut retenu :
+
+![Statut retenu](docs/img/etape4-retenu.png)
+
+Testament :
+
+![Testament](docs/img/etape4-testament.png)
