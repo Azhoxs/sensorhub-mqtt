@@ -183,3 +183,24 @@ Le superviseur affiche `Message invalide ignoré (thermo-01)` et continue : `jq`
 ![Palier C : alertes et message invalide ignoré](docs/img/palierC-superviseur.png)
 
 **Pourquoi « le réseau est une entrée non fiable » :** n'importe quel client peut publier n'importe quoi sur un topic, et le broker ne vérifie pas le contenu des messages. Le superviseur doit donc valider chaque message reçu (format et type des champs) avant de l'utiliser, au lieu de supposer qu'il respecte le contrat.
+
+### Palier D (bonus) : commande et accusé
+
+Le capteur écoute `sensorhub/<id>/cmd` en QoS 1 avec un identifiant client différent (`<id>-cmd`) de celui qui publie (`<id>`), car deux connexions de même identifiant s'éjectent mutuellement. À chaque commande reçue, il applique la nouvelle valeur et publie un message sur `sensorhub/<id>/ack`.
+
+Commande envoyée deux fois de suite :
+
+```bash
+mq mosquitto_pub -t sensorhub/thermo-01/cmd -m '{"v":1,"intervalle_s":10}' -q 1
+```
+
+Le capteur répond par un `ack` à chaque fois et reste cohérent : « régler à N » est idempotente, donc recevoir deux fois la même commande donne le même état (intervalle de 10 s, mesures espacées de 10 s).
+
+![Palier D : commande, accusé, mesures à 10 s](docs/img/palierD-commande-ack.png)
+
+## Paliers réalisés
+
+- Palier A : trois capteurs qui publient (obligatoire)
+- Palier B : un superviseur qui détecte les pannes (obligatoire)
+- Palier C : une alerte, un message invalide (obligatoire)
+- Palier D : commande et accusé (bonus)
