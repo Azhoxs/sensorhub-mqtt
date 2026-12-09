@@ -161,3 +161,25 @@ Arrêt avec Ctrl+C dans le terminal où le capteur tourne :
 ![Arrêt avec Ctrl+C](docs/img/preuve4-ctrlc.png)
 
 **Ctrl+C : `offline` n'apparaît pas.** Le Ctrl+C ferme le flux d'entrée de `mosquitto_pub`, qui se déconnecte alors proprement : le broker voit une déconnexion normale et ne publie pas le testament, qui ne sert que pour une coupure sans prévenir.
+
+### Palier C : une alerte, un message invalide
+
+Lancer le superviseur avec un seuil en °C (`jq` doit être installé) :
+
+```bash
+./simulateur/superviseur.sh 22
+```
+
+Il s'abonne à `sensorhub/+/telemetry`, lit la température avec `jq` et affiche `ALERTE` quand elle dépasse le seuil. La comparaison se fait avec `awk`, car bash ne compare pas les nombres décimaux.
+
+Message invalide publié à la main :
+
+```bash
+mq mosquitto_pub -t sensorhub/thermo-01/telemetry -m '{"t":"21,5"}'
+```
+
+Le superviseur affiche `Message invalide ignoré (thermo-01)` et continue : `jq` échoue sur ce message (pas de champ `temperature` numérique) et `|| { ... continue; }` passe au message suivant.
+
+![Palier C : alertes et message invalide ignoré](docs/img/palierC-superviseur.png)
+
+**Pourquoi « le réseau est une entrée non fiable » :** n'importe quel client peut publier n'importe quoi sur un topic, et le broker ne vérifie pas le contenu des messages. Le superviseur doit donc valider chaque message reçu (format et type des champs) avant de l'utiliser, au lieu de supposer qu'il respecte le contrat.
