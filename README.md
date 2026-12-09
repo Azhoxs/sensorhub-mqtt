@@ -128,12 +128,6 @@ Testament :
 
 Lancer un capteur (depuis le dossier `sensorhub-mqtt`, le broker Mosquitto doit tourner) :
 
-```bash
-./simulateur/capteur.sh thermo-01 salon
-./simulateur/capteur.sh thermo-02 cuisine
-./simulateur/capteur.sh thermo-03 chambre
-```
-
 Chaque capteur tourne dans son propre terminal.
 
 **Pourquoi la connexion reste ouverte :** la boucle `while` écrit les mesures dans un tube (`|`) branché sur un seul `mosquitto_pub -l`, qui lit chaque ligne et la publie : il n'y a donc qu'une seule connexion pendant toute la vie du capteur, et c'est ce qui donne un sens au testament (le broker le publie quand cette connexion disparaît sans prévenir).
@@ -141,3 +135,29 @@ Chaque capteur tourne dans son propre terminal.
 📸 **Preuve 3** : un abonné `sensorhub/+/telemetry` reçoit les mesures des 3 capteurs.
 
 ![Preuve 3 : mesures des 3 capteurs](docs/img/preuve3-telemetry.png)
+
+### Palier B : un superviseur qui détecte les pannes
+
+Un abonné sur `sensorhub/+/status` affiche les 3 statuts dès son démarrage, car ils sont retenus :
+
+```bash
+mq mosquitto_sub -t 'sensorhub/+/status' -v
+```
+
+Puis `thermo-02` est coupé sans prévenir :
+
+```bash
+docker exec mosquitto pkill -9 -f thermo-02
+```
+
+L'abonné affiche `offline` pour `thermo-02`. Après la relance du capteur, `online` réapparaît.
+
+📸 **Preuve 4** : trois `online`, puis `offline` après la coupure, puis `online` à la relance.
+
+![Preuve 4 : séquence des statuts](docs/img/preuve4-statuts.png)
+
+Arrêt avec Ctrl+C dans le terminal où le capteur tourne :
+
+![Arrêt avec Ctrl+C](docs/img/preuve4-ctrlc.png)
+
+**Ctrl+C : `offline` n'apparaît pas.** Le Ctrl+C ferme le flux d'entrée de `mosquitto_pub`, qui se déconnecte alors proprement : le broker voit une déconnexion normale et ne publie pas le testament, qui ne sert que pour une coupure sans prévenir.
