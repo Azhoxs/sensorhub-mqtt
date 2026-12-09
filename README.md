@@ -55,3 +55,55 @@ Terminal 2 (publication) :
 
 8. **JSON ou binaire pour des capteurs LoRaWAN, une mesure par heure, facturés à l'octet ?**
    Le binaire, parce que chaque octet est facturé et que le JSON ajoute beaucoup de texte inutile (noms de champs, accolades, guillemets). Une mesure peut tenir en quelques octets.
+
+## Étape 3 : fiabiliser la livraison
+
+### 3.1 Le message retenu
+
+Un statut publié avec `-r` est gardé par le broker : un abonné qui arrive après le reçoit tout de suite.
+
+📸 **Preuve 1** : abonné tardif qui reçoit le statut retenu dès son abonnement.
+
+![Preuve 1 : abonné tardif](docs/img/preuve1-retenu.png)
+
+Sans `-r`, le message n'est pas gardé : un abonné qui arrive après la publication ne reçoit rien.
+
+### 3.2 Le testament
+
+L'objet se connecte avec un testament (`--will-*`) : le broker publie `offline` à sa place s'il disparaît sans prévenir.
+
+📸 **Preuve 2** : `online` à la connexion, puis `offline` après `pkill -9`.
+
+![Preuve 2 : testament](docs/img/preuve2-testament.png)
+
+Avec Ctrl+D, l'objet se déconnecte proprement : le testament ne se déclenche pas et `offline` n'apparaît pas.
+
+### 3.3 La QoS
+
+Publication et abonnement en QoS 1 : l'abonné reçoit le `PUBLISH` en `q1` et répond par un `PUBACK`.
+
+Abonné :
+
+![QoS 1 : abonné](docs/img/etape3-qos1-abonne.png)
+
+Publieur :
+
+![QoS 1 : publieur](docs/img/etape3-qos1-publieur.png)
+
+Abonné sans `-q 1` : la commande arrive en `q0` et l'abonné n'envoie plus de `PUBACK`. Le broker livre avec la QoS la plus basse entre la publication et l'abonnement.
+
+![QoS 0 : abonné](docs/img/etape3-qos0-abonne.png)
+
+### Questions de lecture
+
+9. **Pourquoi QoS 1 impose-t-il de tolérer les doublons ? Quelle commande est tolérante ?**
+   Avec QoS 1, si le `PUBACK` se perd, l'émetteur renvoie le message : il peut donc arriver deux fois. « Régler à 20 °C » est tolérante, car la rejouer donne le même résultat. « Monter de 1 °C » ne l'est pas, car elle serait appliquée deux fois.
+
+10. **Pourquoi `online` est-il retenu, alors qu'un flux de mesures ne l'est pas ?**
+    Le statut est un état : un nouvel abonné doit connaître le dernier tout de suite. Une mesure est vite dépassée et une nouvelle arrive régulièrement, donc rejouer une vieille mesure à un nouvel abonné serait trompeur.
+
+11. **Le testament se déclenche-t-il à une déconnexion propre ? Que doit publier l'objet ?**
+    Non, le testament ne se déclenche que si la connexion est coupée sans prévenir. Avant de se déconnecter proprement, l'objet doit publier lui-même `offline` sur son topic de statut.
+
+12. **Quand une mesure de température peut-elle rester en QoS 0 ?**
+    Quand les mesures sont fréquentes et qu'en perdre une est sans conséquence, parce que la suivante arrive peu après. Par exemple une mesure toutes les 5 secondes pour un simple affichage.
