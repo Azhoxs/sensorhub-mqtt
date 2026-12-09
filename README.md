@@ -121,3 +121,23 @@ Statut retenu :
 Testament :
 
 ![Testament](docs/img/etape4-testament.png)
+
+## Étape 5 : mini-flotte simulée
+
+### Palier A : trois capteurs qui publient
+
+Lancer un capteur (depuis le dossier `sensorhub-mqtt`, le broker Mosquitto doit tourner) :
+
+```bash
+./simulateur/capteur.sh thermo-01 salon
+./simulateur/capteur.sh thermo-02 cuisine
+./simulateur/capteur.sh thermo-03 chambre
+```
+
+Chaque capteur tourne dans son propre terminal.
+
+**Pourquoi la connexion reste ouverte :** la boucle `while` écrit les mesures dans un tube (`|`) branché sur un seul `mosquitto_pub -l`, qui lit chaque ligne et la publie : il n'y a donc qu'une seule connexion pendant toute la vie du capteur, et c'est ce qui donne un sens au testament (le broker le publie quand cette connexion disparaît sans prévenir).
+
+📸 **Preuve 3** : un abonné `sensorhub/+/telemetry` reçoit les mesures des 3 capteurs.
+
+![Preuve 3 : mesures des 3 capteurs](docs/img/preuve3-telemetry.png)
